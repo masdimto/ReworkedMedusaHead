@@ -45,8 +45,7 @@ namespace MedusaHeadBuffPlugin
             NPCID.MartianSaucerTurret,
             NPCID.MartianSaucerCannon,
             NPCID.HeadlessHorseman,
-            NPCID.Dreadnautilus,
-            NPCID.BloodNautilus,
+            NPCID.BloodNautilus, // Dreadnautilus
             NPCID.WyvernHead,
             NPCID.WyvernBody,
             NPCID.WyvernBody2,
@@ -82,17 +81,14 @@ namespace MedusaHeadBuffPlugin
 
         private bool IsBossOrMiniBoss(NPC npc)
         {
-            if (npc.boss || NPCID.Sets.ShouldBeCountedAsBoss[npc.type])
-                return true;
-
-            if (MiniBossTypes.Contains(npc.type))
+            if (npc.boss || MiniBossTypes.Contains(npc.type))
                 return true;
 
             // Cek segmen tubuh boss/mini-boss cacing (seperti Eater of Worlds / Destroyer / Wyvern)
             if (npc.realLife >= 0 && npc.realLife < Main.maxNPCs && Main.npc[npc.realLife].active)
             {
                 NPC head = Main.npc[npc.realLife];
-                if (head.boss || NPCID.Sets.ShouldBeCountedAsBoss[head.type] || MiniBossTypes.Contains(head.type))
+                if (head.boss || MiniBossTypes.Contains(head.type))
                     return true;
             }
 
