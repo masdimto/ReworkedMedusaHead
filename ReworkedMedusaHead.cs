@@ -12,9 +12,9 @@ namespace MedusaHeadBuffPlugin
     public class MedusaHeadBuff : TerrariaPlugin
     {
         public override string Name => "MedusaHeadBuff";
-        public override Version Version => new Version(1, 1, 0);
+        public override Version Version => new Version(1, 2, 1);
         public override string Author => "CustomPlugin";
-        public override string Description => "Memberikan efek Confused dan Stun (2 detik + 3 detik cooldown kebal) pada musuh biasa yang terkena Medusa Head.";
+        public override string Description => "Memberikan efek Confused, Stun (2 detik + 3 detik cooldown kebal), dan 1 kepulan VFX asap dodge pada musuh biasa yang terkena Medusa Head.";
 
         // Menyimpan <npcIndex, sisaTickStun>
         private Dictionary<int, int> petrifiedNpcs = new Dictionary<int, int>();
@@ -84,7 +84,7 @@ namespace MedusaHeadBuffPlugin
             if (npc.boss || MiniBossTypes.Contains(npc.type))
                 return true;
 
-            // Cek segmen tubuh boss/mini-boss cacing (seperti Eater of Worlds / Destroyer / Wyvern)
+            // Cek segmen tubuh boss/mini-boss cacing
             if (npc.realLife >= 0 && npc.realLife < Main.maxNPCs && Main.npc[npc.realLife].active)
             {
                 NPC head = Main.npc[npc.realLife];
@@ -93,6 +93,20 @@ namespace MedusaHeadBuffPlugin
             }
 
             return false;
+        }
+
+        // Memunculkan 1 kepulan efek visual asap dodge (Gore ID 61, 62, atau 63) di posisi musuh
+        private void SpawnDodgeSmokeVfx(NPC npc)
+        {
+            int smokeGoreType = Main.rand.Next(61, 64);
+            Vector2 spawnPos = npc.Center - new Vector2(16f, 16f);
+            Vector2 velocity = new Vector2(Main.rand.Next(-10, 11) * 0.1f, Main.rand.Next(-10, 11) * 0.1f);
+
+            int goreIdx = Gore.NewGore(spawnPos, velocity, smokeGoreType, 1f);
+            if (goreIdx >= 0 && goreIdx < Main.maxGore)
+            {
+                NetMessage.SendData((int)PacketTypes.CreateGore, -1, -1, null, goreIdx);
+            }
         }
 
         private void OnNpcStrike(NpcStrikeEventArgs args)
@@ -117,6 +131,9 @@ namespace MedusaHeadBuffPlugin
                 {
                     // Stun / Membatu selama 2 detik (120 ticks)
                     petrifiedNpcs[npcIdx] = 120;
+
+                    // Munculkan 1 kepulan VFX asap dodge saat musuh pertama kali kena stun
+                    SpawnDodgeSmokeVfx(args.Npc);
                 }
             }
         }
